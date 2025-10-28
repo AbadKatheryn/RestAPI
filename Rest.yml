@@ -1,0 +1,121 @@
+openapi: 3.0.4
+info:
+  title: Movie Theater Seat Holder
+  description: This service manages the status of the seats. This turns seats that are bought into unavailable seats. If a seat is available and somebody wants to hold it for purchase this temporarily turns it into an unavailable hold state until the user buys the seat or the time expires.
+  version: 1.0.0
+servers:
+  - url: https://fakemovietheater.com
+    description: Website for the Movie Theater opened on the Customers Device
+  - url: https://fakemovietheaterserver.com
+    description: Website that holds the server for the Movie Theater
+paths:
+  /reservations/hold:
+    post:
+      summary: Temporarily holds selected seats
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HoldRequest'
+      responses:
+        "201":
+          description: Seats successfully held
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoldResponse'
+        "409":
+          description: Requested seats are unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /reservations/hold/{holdId}:
+    get:
+      summary: Retrieve details for a specific seats hold
+      parameters:
+        - name: holdId
+          in: path
+          required: true
+          schema: 
+            type: string
+      responses:
+        "200":
+          description: Hold found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoldResponse'
+        "404":
+          description: Hold not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Cancel an existing seat hold
+      parameters:
+        - name: holdId
+          in: path
+          required: true
+          schema: 
+            type: string
+      responses:
+        "204":
+          description: Hold cancelled
+        "404":
+          description: Hold not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "410":
+          description: Hold expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    HoldRequest:
+      type: object
+      required: [viewingId, seatId]
+      properties:
+        viewingId:
+          type: string
+          description: ID of the viewing time theater the seats belong to
+        seatIds:
+          type: array
+          minItems: 1
+          items: 
+            type: string
+          description: ID's of all the seats in the theater
+    HoldResponse:
+      type: object
+      required: [viewingId, seatIds, status, expireTime]
+      properties:
+        viewingId:
+          type: string
+          description: ID of the viewing time theater the seats belong to
+        seatIds:
+          type: array
+          description: ID's of all the seats in the theater
+        status:
+          type: string
+          enum: [HELD, EXPIRED, CONFIRMED]
+          description: Current status of the held seat
+        expireTime:
+          type: string
+          format: date-time
+          description: The exact time when the hold will expire if not purchased
+    Error:
+      type: object
+      properties:
+        code: 
+          type: string
+        message: 
+          type: string
+      required: 
+        - code
+        - message
